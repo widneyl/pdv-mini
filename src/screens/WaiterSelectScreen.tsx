@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Input, Spinner, Text, XStack, YStack } from "tamagui";
 import { SafeUser, userService } from "@/services/userService";
+import { useSession } from "@/contexts/SessionContext";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "@/navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "WaiterSelect">;
 
 export function WaiterSelectScreen({ navigation }: Props) {
+  const { setEmployee } = useSession();
   const [waiters, setWaiters] = useState<SafeUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,7 +46,8 @@ export function WaiterSelectScreen({ navigation }: Props) {
     setAuthenticating(true);
     setAuthError(null);
     try {
-      await userService.authenticate(selectedWaiter.name, password);
+      const employee = await userService.authenticate(selectedWaiter.name, password);
+      await setEmployee(employee);
       navigation.replace("Pos");
     } catch {
       setAuthError("Senha inválida.");

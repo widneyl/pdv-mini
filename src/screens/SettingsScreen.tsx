@@ -2,11 +2,28 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Text, XStack, YStack } from "tamagui";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useSession } from "@/contexts/SessionContext";
 import type { PosStackParamList } from "@/navigation/types";
+import { signOutUser } from "@/services/auth";
 
 type Props = NativeStackScreenProps<PosStackParamList, "Settings">;
 
 export function SettingsScreen({ navigation }: Props) {
+  const { isManager, loading, clearSession } = useSession();
+
+  if (!loading && !isManager) {
+    return null;
+  }
+
+  const handleLogout = async () => {
+    try {
+      await signOutUser();
+    } finally {
+      await clearSession();
+      navigation.navigate("Login" as never);
+    }
+  };
+
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <YStack flex={1} backgroundColor="$background">
@@ -65,7 +82,25 @@ export function SettingsScreen({ navigation }: Props) {
             backgroundColor="$gray1"
             borderWidth={1}
             borderColor="$borderColor"
-            onPress={() => navigation.navigate("Login" as never)}
+            onPress={() => navigation.navigate("UsersSettings")}
+          >
+            <XStack alignItems="center" gap="$3">
+              <Ionicons name="people-outline" size={24} />
+              <YStack flex={1}>
+                <Text fontSize="$4" fontWeight="700">Funcionários</Text>
+                <Text fontSize="$3" color="$color10">Gerenciar garçons e gerentes</Text>
+              </YStack>
+              <Ionicons name="chevron-forward" size={20} />
+            </XStack>
+          </Card>
+
+          <Card
+            padding="$3"
+            borderRadius="$4"
+            backgroundColor="$gray1"
+            borderWidth={1}
+            borderColor="$borderColor"
+            onPress={handleLogout}
           >
             <XStack alignItems="center" gap="$3">
               <Ionicons name="log-out-outline" size={24} color="red" />

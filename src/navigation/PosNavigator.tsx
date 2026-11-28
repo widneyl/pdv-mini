@@ -6,6 +6,8 @@ import { MenuItemFormScreen } from "@/screens/MenuItemFormScreen";
 import { TablesScreen } from "@/screens/TablesScreen";
 import { TablesSettingsScreen } from "@/screens/TablesSettingsScreen";
 import { TableFormScreen } from "@/screens/TableFormScreen";
+import { UsersSettingsScreen } from "@/screens/UsersSettingsScreen";
+import { UserFormScreen } from "@/screens/UserFormScreen";
 import { TableNavigator } from "./TableNavigator";
 import type { PosStackParamList } from "./types";
 
@@ -21,6 +23,8 @@ export function PosNavigator() {
         <Stack.Screen name="TableForm" component={TableFormScreen} />
         <Stack.Screen name="MenuItems" component={MenuItemsScreen} />
         <Stack.Screen name="MenuItemForm" component={MenuItemFormScreen} />
+        <Stack.Screen name="UsersSettings" component={UsersSettingsScreen} />
+        <Stack.Screen name="UserForm" component={UserFormScreen} />
         <Stack.Screen name="Table" component={TableNavigator} />
       </Stack.Navigator>
     </TablesProvider>

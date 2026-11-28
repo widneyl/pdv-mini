@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Input, Text, XStack, YStack } from "tamagui";
 import { signIn } from "@/services/auth";
+import { useSession } from "@/contexts/SessionContext";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "@/navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Login">;
 
 export function LoginScreen({ navigation }: Props) {
+  const { clearSession } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,6 +22,7 @@ export function LoginScreen({ navigation }: Props) {
     setError(null);
     try {
       await signIn(email, password);
+      await clearSession();
       navigation.replace("WaiterSelect");
     } catch {
       setError("E-mail ou senha inválidos.");

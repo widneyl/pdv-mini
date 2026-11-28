@@ -3,6 +3,7 @@ import { ScrollView, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Spinner, Text, XStack, YStack } from "tamagui";
 import { useTables } from "@/contexts/TablesContext";
+import { useSession } from "@/contexts/SessionContext";
 import type { RestaurantTableResponse } from "@/model/restaurantTable";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { PosStackParamList } from "@/navigation/types";
@@ -13,6 +14,7 @@ type Props = NativeStackScreenProps<PosStackParamList, "Tables">;
 
 export function TablesScreen({ navigation }: Props) {
   const { tables, loading, error, refresh } = useTables();
+  const { isManager } = useSession();
   const { width } = useWindowDimensions();
 
   const sorted = useMemo(
@@ -44,7 +46,11 @@ export function TablesScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <YStack flex={1} backgroundColor="$background" padding="$3" gap="$3">
-        <WaiterHeader onSettings={() => navigation.navigate("Settings")} />
+        <WaiterHeader
+          onSettings={
+            isManager ? () => navigation.navigate("Settings") : undefined
+          }
+        />
 
         {loading ? (
           <YStack flex={1} alignItems="center" justifyContent="center">
