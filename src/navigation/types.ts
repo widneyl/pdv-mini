@@ -8,6 +8,8 @@ export type PosStackParamList = {
   Tables: undefined;
   Settings: undefined;
   TablesSettings: undefined;
+  MenuItems: undefined;
+  MenuItemForm: { id?: string };
   Table: { id: string; number: number };
 };
 

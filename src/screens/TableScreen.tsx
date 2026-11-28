@@ -62,6 +62,19 @@ export function TableScreen({ navigation, route }: Props) {
     setDeleteMode(true);
   };
 
+  const handleBack = () => {
+    if (deleteMode) {
+      setDeleteMode(false);
+      setSelectedItems([]);
+      return;
+    }
+    if (menuOpen) {
+      closeMenu();
+      return;
+    }
+    navigation.goBack();
+  };
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -146,7 +159,17 @@ export function TableScreen({ navigation, route }: Props) {
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <YStack flex={1} backgroundColor="$background">
-        <XStack alignItems="center" padding="$3" gap="$3">
+        <XStack alignItems="center" padding="$3" gap="$2">
+          <Button
+            size="$3"
+            circular
+            chromeless
+            accessibilityLabel="Voltar"
+            onPress={handleBack}
+          >
+            <Ionicons name="arrow-back" size={26} />
+          </Button>
+
           <Button size="$3" circular chromeless onPress={openMenu}>
             <Ionicons name="menu-outline" size={26} />
           </Button>
