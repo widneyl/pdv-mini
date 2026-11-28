@@ -24,4 +24,10 @@ export type TableStackParamList = {
   TableDetail: { id: string; number: number };
   Menu: { id: string; number: number; orderId?: string };
   Confirmation: { id: string; number: number; orderId?: string };
+  Transfer: {
+    id: string;
+    number: number;
+    sourceOrderId: string;
+    itemIds: string[];
+  };
 };

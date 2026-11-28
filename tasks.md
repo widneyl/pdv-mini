@@ -5,4 +5,5 @@
 - [x] Na tela de mesa adicionar uma opção de voltar
 - [] Na tela de listagem de mesas, colocar um breve filtro para filtrar as livres, ocupadas e bloqueadas
 - [] Barra de pesquisa nas telas de cárdapio
-- [] Reestrigir acesso do garçom e do gerente
+- [x] Reestrigir acesso do garçom e do gerente
+- [x] Tela e opção de transferir itens nas mesas

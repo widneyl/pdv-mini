@@ -7,6 +7,10 @@ export function getTableState(order?: Order | null): TableState {
     return "free";
   }
 
+  if ((order.orderItemSnapshot ?? []).length === 0) {
+    return "free";
+  }
+
   return order.status === OrderStatus.CLOSED ? "closed" : "occupied";
 }
 

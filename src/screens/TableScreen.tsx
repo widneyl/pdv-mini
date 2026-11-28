@@ -2,7 +2,9 @@ import { RestaurantTableResponse } from "@/model/restaurantTable";
 import type { TableStackParamList } from "@/navigation/types";
 import { restaurantTableService } from "@/services/restaurantTableService";
 import { orderService } from "@/services/orderService";
+import { useSession } from "@/contexts/SessionContext";
 import { useTable } from "@/contexts/TableContext";
+import { useTables } from "@/contexts/TablesContext";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { getTableState, TABLE_STATE_LABEL } from "@/utils/tableState";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,12 +17,16 @@ import { Button, Card, Separator, Text, XStack, YStack } from "tamagui";
 
 type Props = NativeStackScreenProps<TableStackParamList, "TableDetail">;
 type Tab = "items" | "bill";
+type SelectionMode = "delete" | "transfer";
 
 export function TableScreen({ navigation, route }: Props) {
   const { id, number } = route.params;
+  const { isManager } = useSession();
   const [tab, setTab] = useState<Tab>("items");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [deleteMode, setDeleteMode] = useState(false);
+  const [selectionMode, setSelectionMode] = useState<SelectionMode | null>(
+    null,
+  );
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const menuX = useMemo(() => new Animated.Value(-320), []);
@@ -60,15 +66,16 @@ export function TableScreen({ navigation, route }: Props) {
     );
   };
 
-  const openDeleteMode = () => {
-    if (!canEditItems) return;
+  const openSelectionMode = (mode: SelectionMode) => {
+    if (!canEditItems || !isManager) return;
     closeMenu();
-    setDeleteMode(true);
+    setSelectedItems([]);
+    setSelectionMode(mode);
   };
 
   const handleBack = () => {
-    if (deleteMode) {
-      setDeleteMode(false);
+    if (selectionMode) {
+      setSelectionMode(null);
       setSelectedItems([]);
       return;
     }
@@ -83,8 +90,8 @@ export function TableScreen({ navigation, route }: Props) {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (deleteMode) {
-          setDeleteMode(false);
+        if (selectionMode) {
+          setSelectionMode(null);
           setSelectedItems([]);
           return true;
         }
@@ -99,12 +106,13 @@ export function TableScreen({ navigation, route }: Props) {
     );
 
     return () => subscription.remove();
-  }, [deleteMode, menuOpen, closeMenu]);
+  }, [selectionMode, menuOpen, closeMenu]);
 
   const [tableData, setTableData] = useState<
     undefined | RestaurantTableResponse
   >(undefined);
   const { clearCart } = useTable();
+  const { refresh: refreshTables } = useTables();
 
   const getTableData = useCallback(async () => {
     const result = await restaurantTableService.getById(id);
@@ -120,9 +128,12 @@ export function TableScreen({ navigation, route }: Props) {
   const isClosed = orderState === "closed";
   const canEditItems = orderState === "occupied";
   const canLaunchItems = orderState !== "closed";
+  const isTransferMode = selectionMode === "transfer";
 
   const handleDeleteSelectedItems = async () => {
-    if (!canEditItems || !selectedItems.length || isDeleting) return;
+    if (!isManager || !canEditItems || !selectedItems.length || isDeleting) {
+      return;
+    }
     const orderId = tableData?.order?.id;
     if (!orderId) return;
 
@@ -133,13 +144,26 @@ export function TableScreen({ navigation, route }: Props) {
         orderItemSnapshot: selected,
       });
       setSelectedItems([]);
-      setDeleteMode(false);
+      setSelectionMode(null);
       await getTableData();
+      await refreshTables();
     } catch (error: any) {
       console.error(error.message);
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  const handleStartTransfer = () => {
+    const orderId = tableData?.order?.id;
+    if (!orderId || !selectedItems.length || !isManager) return;
+
+    navigation.navigate("Transfer", {
+      id,
+      number,
+      sourceOrderId: orderId,
+      itemIds: selectedItems,
+    });
   };
 
   const [actionLoading, setActionLoading] = useState(false);
@@ -152,6 +176,7 @@ export function TableScreen({ navigation, route }: Props) {
       setActionLoading(true);
       await orderService.requestBill(orderId);
       await getTableData();
+      await refreshTables();
     } catch (error: any) {
       console.error(error.message);
     } finally {
@@ -181,9 +206,10 @@ export function TableScreen({ navigation, route }: Props) {
     try {
       setActionLoading(true);
       await orderService.reopen(orderId);
-      setDeleteMode(false);
+      setSelectionMode(null);
       setSelectedItems([]);
       await getTableData();
+      await refreshTables();
     } catch (error: any) {
       console.error(error.message);
     } finally {
@@ -195,6 +221,11 @@ export function TableScreen({ navigation, route }: Props) {
     useCallback(() => {
       getTableData();
       clearCart();
+
+      return () => {
+        setSelectionMode(null);
+        setSelectedItems([]);
+      };
     }, [getTableData, clearCart]),
   );
 
@@ -212,9 +243,11 @@ export function TableScreen({ navigation, route }: Props) {
             <Ionicons name="arrow-back" size={26} />
           </Button>
 
-          <Button size="$3" circular chromeless onPress={openMenu}>
-            <Ionicons name="menu-outline" size={26} />
-          </Button>
+          {isManager && (
+            <Button size="$3" circular chromeless onPress={openMenu}>
+              <Ionicons name="menu-outline" size={26} />
+            </Button>
+          )}
 
           <YStack flex={1}>
             <Text fontSize="$7" fontWeight="800">
@@ -247,7 +280,7 @@ export function TableScreen({ navigation, route }: Props) {
           </XStack>
         )}
 
-        {deleteMode && canEditItems ? (
+        {selectionMode && canEditItems ? (
           <YStack flex={1}>
             <XStack
               alignItems="center"
@@ -255,7 +288,7 @@ export function TableScreen({ navigation, route }: Props) {
               padding="$3"
             >
               <Text fontSize="$5" fontWeight="800">
-                Excluir produtos
+                {isTransferMode ? "Transferir itens" : "Excluir produtos"}
               </Text>
               <Text fontSize="$3" color="$color10">
                 {selectedItems.length} selecionados
@@ -277,9 +310,21 @@ export function TableScreen({ navigation, route }: Props) {
                       key={item.id}
                       padding="$3"
                       borderRadius="$4"
-                      backgroundColor={selected ? "$red3" : "$gray1"}
+                      backgroundColor={
+                        selected
+                          ? isTransferMode
+                            ? "$blue3"
+                            : "$red3"
+                          : "$gray1"
+                      }
                       borderWidth={1}
-                      borderColor={selected ? "$red8" : "$borderColor"}
+                      borderColor={
+                        selected
+                          ? isTransferMode
+                            ? "$blue8"
+                            : "$red8"
+                          : "$borderColor"
+                      }
                       onPress={() => toggleItemSelection(item.id)}
                     >
                       <XStack alignItems="center" gap="$3">
@@ -288,7 +333,13 @@ export function TableScreen({ navigation, route }: Props) {
                             selected ? "checkmark-circle" : "ellipse-outline"
                           }
                           size={25}
-                          color={selected ? "red" : undefined}
+                          color={
+                            selected
+                              ? isTransferMode
+                                ? "#2f6fed"
+                                : "red"
+                              : undefined
+                          }
                         />
 
                         <YStack flex={1}>
@@ -311,19 +362,39 @@ export function TableScreen({ navigation, route }: Props) {
             </ScrollView>
 
             <YStack paddingHorizontal="$3" paddingVertical="$2">
-              <Button
-                height={48}
-                borderRadius="$4"
-                backgroundColor="$red9"
-                color="white"
-                disabled={!selectedItems.length || isDeleting}
-                onPress={handleDeleteSelectedItems}
-              >
-                <Ionicons color="white" name="trash-outline" size={20} />
-                <Text color="white">
-                  {isDeleting ? "Excluindo..." : "Excluir selecionados"}
-                </Text>
-              </Button>
+              {isManager && (
+                <XStack gap="$2">
+                  <Button
+                    flex={1}
+                    height={48}
+                    borderRadius="$4"
+                    backgroundColor="$red9"
+                    color="white"
+                    disabled={!selectedItems.length || isDeleting}
+                    onPress={handleDeleteSelectedItems}
+                  >
+                    <Ionicons color="white" name="trash-outline" size={18} />
+                    <Text color="white" fontSize="$3">
+                      {isDeleting ? "Excluindo..." : "Excluir"}
+                    </Text>
+                  </Button>
+
+                  <Button
+                    flex={1}
+                    height={48}
+                    borderRadius="$4"
+                    backgroundColor="$blue10"
+                    color="white"
+                    disabled={!selectedItems.length || isDeleting}
+                    onPress={handleStartTransfer}
+                  >
+                    <Ionicons color="white" name="swap-horizontal" size={18} />
+                    <Text color="white" fontSize="$3">
+                      Transferir
+                    </Text>
+                  </Button>
+                </XStack>
+              )}
             </YStack>
           </YStack>
         ) : (
@@ -550,16 +621,28 @@ export function TableScreen({ navigation, route }: Props) {
 
               <Separator />
 
-              {canEditItems && (
-                <Button
-                  justifyContent="flex-start"
-                  height={52}
-                  chromeless
-                  onPress={openDeleteMode}
-                >
-                  <Ionicons name="trash-outline" size={22} />
-                  <Text fontSize="$4">Excluir produtos</Text>
-                </Button>
+              {canEditItems && isManager && (
+                <>
+                  <Button
+                    justifyContent="flex-start"
+                    height={52}
+                    chromeless
+                    onPress={() => openSelectionMode("delete")}
+                  >
+                    <Ionicons name="trash-outline" size={22} />
+                    <Text fontSize="$4">Excluir produtos</Text>
+                  </Button>
+
+                  <Button
+                    justifyContent="flex-start"
+                    height={52}
+                    chromeless
+                    onPress={() => openSelectionMode("transfer")}
+                  >
+                    <Ionicons name="swap-horizontal" size={22} />
+                    <Text fontSize="$4">Transferir itens</Text>
+                  </Button>
+                </>
               )}
             </YStack>
           </Animated.View>

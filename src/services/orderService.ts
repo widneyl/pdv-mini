@@ -1,6 +1,17 @@
 import { CreateOrderDto, Order, OrderItemSnapshot } from "@/model/order";
 import { api } from "@/services/api";
 
+export interface TransferOrderItemsInput {
+  sourceOrderId: string;
+  destinationTableId: string;
+  itemIds: string[];
+}
+
+export interface TransferOrderItemsResult {
+  source: Order | null;
+  destination: Order;
+}
+
 export class OrderService {
   async getById(id: string): Promise<Order> {
     const { data } = await api.get<Order>(`/orders/${id}`);
@@ -29,6 +40,16 @@ export class OrderService {
 
   async history(): Promise<Order[]> {
     const { data } = await api.get<Order[]>("/orders/history");
+    return data;
+  }
+
+  async transferItems(
+    input: TransferOrderItemsInput,
+  ): Promise<TransferOrderItemsResult> {
+    const { data } = await api.post<TransferOrderItemsResult>(
+      "/orders/transfer",
+      input,
+    );
     return data;
   }
 
