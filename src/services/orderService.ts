@@ -12,13 +12,24 @@ export class OrderService {
     return data;
   }
 
-  async update(id: string, input: Partial<CreateOrderDto>): Promise<Order> {
-    const { data } = await api.put<Order>(`/orders/${id}`, input);
+  async requestBill(id: string): Promise<Order> {
+    const { data } = await api.put<Order>(`/orders/request-bill/${id}`);
     return data;
   }
 
-  async close(id: string) {
-    await api.put<Order>(`/orders/close/${id}`);
+  async finish(id: string): Promise<Order> {
+    const { data } = await api.put<Order>(`/orders/finish/${id}`);
+    return data;
+  }
+
+  async reopen(id: string): Promise<Order> {
+    const { data } = await api.put<Order>(`/orders/reopen/${id}`);
+    return data;
+  }
+
+  async history(): Promise<Order[]> {
+    const { data } = await api.get<Order[]>("/orders/history");
+    return data;
   }
 
   async addOrderItem(

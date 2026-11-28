@@ -100,6 +100,24 @@ export function SettingsScreen({ navigation }: Props) {
             backgroundColor="$gray1"
             borderWidth={1}
             borderColor="$borderColor"
+            onPress={() => navigation.navigate("OrderHistory")}
+          >
+            <XStack alignItems="center" gap="$3">
+              <Ionicons name="time-outline" size={24} />
+              <YStack flex={1}>
+                <Text fontSize="$4" fontWeight="700">Histórico</Text>
+                <Text fontSize="$3" color="$color10">Pedidos encerrados das mesas</Text>
+              </YStack>
+              <Ionicons name="chevron-forward" size={20} />
+            </XStack>
+          </Card>
+
+          <Card
+            padding="$3"
+            borderRadius="$4"
+            backgroundColor="$gray1"
+            borderWidth={1}
+            borderColor="$borderColor"
             onPress={handleLogout}
           >
             <XStack alignItems="center" gap="$3">

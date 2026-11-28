@@ -1,3 +1,5 @@
+import type { Order } from "@/model/order";
+
 export type RootStackParamList = {
   Login: undefined;
   WaiterSelect: undefined;
@@ -13,6 +15,8 @@ export type PosStackParamList = {
   UserForm: { id?: string };
   MenuItems: undefined;
   MenuItemForm: { id?: string };
+  OrderHistory: undefined;
+  OrderHistoryDetail: { order: Order; tableNumber?: number };
   Table: { id: string; number: number };
 };
 

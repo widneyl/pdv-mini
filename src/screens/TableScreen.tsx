@@ -4,6 +4,7 @@ import { restaurantTableService } from "@/services/restaurantTableService";
 import { orderService } from "@/services/orderService";
 import { useTable } from "@/contexts/TableContext";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { getTableState, TABLE_STATE_LABEL } from "@/utils/tableState";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -25,6 +26,8 @@ export function TableScreen({ navigation, route }: Props) {
   const menuX = useMemo(() => new Animated.Value(-320), []);
 
   const goToMenu = () => {
+    if (getTableState(tableData?.order) === "closed") return;
+
     navigation.navigate("Menu", {
       id,
       number,
@@ -58,6 +61,7 @@ export function TableScreen({ navigation, route }: Props) {
   };
 
   const openDeleteMode = () => {
+    if (!canEditItems) return;
     closeMenu();
     setDeleteMode(true);
   };
@@ -112,8 +116,13 @@ export function TableScreen({ navigation, route }: Props) {
     return total + value.price * value.quantity;
   }, 0)
 
+  const orderState = getTableState(tableData?.order);
+  const isClosed = orderState === "closed";
+  const canEditItems = orderState === "occupied";
+  const canLaunchItems = orderState !== "closed";
+
   const handleDeleteSelectedItems = async () => {
-    if (!selectedItems.length || isDeleting) return;
+    if (!canEditItems || !selectedItems.length || isDeleting) return;
     const orderId = tableData?.order?.id;
     if (!orderId) return;
 
@@ -133,21 +142,54 @@ export function TableScreen({ navigation, route }: Props) {
     }
   };
 
-  const [closeLoading, setCloseLoading] = useState(false);
-  const handleCloseOrder = async () => {
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const handleRequestBill = async () => {
+    const orderId = tableData?.order?.id;
+    if (!orderId || actionLoading) return;
+
     try {
-      setCloseLoading(true);
-      if (tableData?.order) {
-        console.info(tableData?.order);
-        await orderService.close(tableData?.order?.id);
-        navigation.goBack();
-      }
+      setActionLoading(true);
+      await orderService.requestBill(orderId);
+      await getTableData();
     } catch (error: any) {
-      console.error(error.message)
+      console.error(error.message);
     } finally {
-      setCloseLoading(false);
+      setActionLoading(false);
     }
-  }
+  };
+
+  const handleFinish = async () => {
+    const orderId = tableData?.order?.id;
+    if (!orderId || actionLoading) return;
+
+    try {
+      setActionLoading(true);
+      await orderService.finish(orderId);
+      navigation.goBack();
+    } catch (error: any) {
+      console.error(error.message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReopen = async () => {
+    const orderId = tableData?.order?.id;
+    if (!orderId || actionLoading) return;
+
+    try {
+      setActionLoading(true);
+      await orderService.reopen(orderId);
+      setDeleteMode(false);
+      setSelectedItems([]);
+      await getTableData();
+    } catch (error: any) {
+      console.error(error.message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -179,7 +221,7 @@ export function TableScreen({ navigation, route }: Props) {
               Mesa {number}
             </Text>
             <Text fontSize="$3" color="$color10">
-              {tableData?.order?.orderItemSnapshot.length ?? 0} itens
+              {TABLE_STATE_LABEL[orderState]} · {items.length} itens
             </Text>
           </YStack>
 
@@ -190,7 +232,22 @@ export function TableScreen({ navigation, route }: Props) {
 
         <Separator />
 
-        {deleteMode ? (
+        {isClosed && (
+          <XStack
+            alignItems="center"
+            gap="$2"
+            paddingHorizontal="$3"
+            paddingVertical="$2"
+            backgroundColor="$red3"
+          >
+            <Ionicons name="lock-closed-outline" size={18} color="#d33" />
+            <Text fontSize="$3" color="$red10" flex={1}>
+              Aguardando pagamento — novos itens bloqueados.
+            </Text>
+          </XStack>
+        )}
+
+        {deleteMode && canEditItems ? (
           <YStack flex={1}>
             <XStack
               alignItems="center"
@@ -342,29 +399,73 @@ export function TableScreen({ navigation, route }: Props) {
             </YStack>
 
             {tab === "items" ? (
-              <YStack paddingHorizontal="$3" paddingVertical="$2">
-                <Button
-                  height={48}
-                  borderRadius="$4"
-                  backgroundColor="$blue10"
-                  onPress={goToMenu}
-                >
-                  <Ionicons color="white" name="add" size={20} />
-                  <Text color="white">Lançar produto</Text>
-                </Button>
-              </YStack>
+              canLaunchItems ? (
+                <YStack paddingHorizontal="$3" paddingVertical="$2">
+                  <Button
+                    height={48}
+                    borderRadius="$4"
+                    backgroundColor="$blue10"
+                    onPress={goToMenu}
+                  >
+                    <Ionicons color="white" name="add" size={20} />
+                    <Text color="white">Lançar produto</Text>
+                  </Button>
+                </YStack>
+              ) : (
+                <YStack paddingHorizontal="$3" paddingVertical="$2">
+                  <Text fontSize="$3" color="$color10" textAlign="center">
+                    Mesa aguardando pagamento.
+                  </Text>
+                </YStack>
+              )
             ) : (
-              <YStack paddingHorizontal="$3" paddingVertical="$2">
-                <Button
-                  height={48}
-                  borderRadius="$4"
-                  backgroundColor="$red9"
-                  color="white"
-                  disabled={closeLoading}
-                  onPress={handleCloseOrder}
-                >
-                  <Text color="white">Fechar conta</Text>
-                </Button>
+              <YStack paddingHorizontal="$3" paddingVertical="$2" gap="$2">
+                {orderState === "occupied" && (
+                  <Button
+                    height={48}
+                    borderRadius="$4"
+                    backgroundColor="$red9"
+                    color="white"
+                    disabled={actionLoading}
+                    onPress={handleRequestBill}
+                  >
+                    <Text color="white">
+                      {actionLoading ? "Aguarde..." : "Pedir a conta"}
+                    </Text>
+                  </Button>
+                )}
+
+                {isClosed && (
+                  <>
+                    <Button
+                      height={48}
+                      borderRadius="$4"
+                      backgroundColor="$gray3"
+                      disabled={actionLoading}
+                      onPress={handleReopen}
+                    >
+                      <Text>{actionLoading ? "Aguarde..." : "Reabrir mesa"}</Text>
+                    </Button>
+                    <Button
+                      height={48}
+                      borderRadius="$4"
+                      backgroundColor="$green10"
+                      color="white"
+                      disabled={actionLoading}
+                      onPress={handleFinish}
+                    >
+                      <Text color="white">
+                        {actionLoading ? "Aguarde..." : "Confirmar pagamento"}
+                      </Text>
+                    </Button>
+                  </>
+                )}
+
+                {orderState === "free" && (
+                  <Text fontSize="$3" color="$color10" textAlign="center">
+                    A mesa está livre.
+                  </Text>
+                )}
               </YStack>
             )}
 
@@ -449,15 +550,17 @@ export function TableScreen({ navigation, route }: Props) {
 
               <Separator />
 
-              <Button
-                justifyContent="flex-start"
-                height={52}
-                chromeless
-                onPress={openDeleteMode}
-              >
-                <Ionicons name="trash-outline" size={22} />
-                <Text fontSize="$4">Excluir produtos</Text>
-              </Button>
+              {canEditItems && (
+                <Button
+                  justifyContent="flex-start"
+                  height={52}
+                  chromeless
+                  onPress={openDeleteMode}
+                >
+                  <Ionicons name="trash-outline" size={22} />
+                  <Text fontSize="$4">Excluir produtos</Text>
+                </Button>
+              )}
             </YStack>
           </Animated.View>
         )}

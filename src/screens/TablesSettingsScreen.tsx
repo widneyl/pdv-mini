@@ -8,6 +8,7 @@ import { useTables } from "@/contexts/TablesContext";
 import type { RestaurantTableResponse } from "@/model/restaurantTable";
 import type { PosStackParamList } from "@/navigation/types";
 import { restaurantTableService } from "@/services/restaurantTableService";
+import { getTableState, TABLE_STATE_LABEL } from "@/utils/tableState";
 
 type Props = NativeStackScreenProps<PosStackParamList, "TablesSettings">;
 
@@ -98,7 +99,7 @@ export function TablesSettingsScreen({ navigation }: Props) {
       >
         <YStack gap="$2">
           {sorted.map((table) => {
-            const isOccupied = Boolean(table.order);
+            const state = getTableState(table.order);
 
             return (
               <Card
@@ -119,10 +120,16 @@ export function TablesSettingsScreen({ navigation }: Props) {
                         width={8}
                         height={8}
                         borderRadius={4}
-                        backgroundColor={isOccupied ? "$green9" : "$gray8"}
+                        backgroundColor={
+                          state === "occupied"
+                            ? "$green9"
+                            : state === "closed"
+                              ? "$red9"
+                              : "$gray8"
+                        }
                       />
                       <Text fontSize="$3" color="$color10">
-                        {isOccupied ? "Ocupada" : "Livre"}
+                        {TABLE_STATE_LABEL[state]}
                       </Text>
                     </XStack>
                   </YStack>

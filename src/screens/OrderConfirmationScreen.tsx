@@ -6,8 +6,9 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTable } from "@/contexts/TableContext";
 import type { TableStackParamList } from "@/navigation/types";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { OrderStatus } from "@/model/order";
 import { orderService } from "@/services/orderService";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = NativeStackScreenProps<TableStackParamList, "Confirmation">;
 
@@ -18,8 +19,33 @@ export function OrderConfirmationScreen({ navigation, route }: Props) {
   const quantity = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
+  const [isChecking, setIsChecking] = useState(Boolean(orderId));
+
+  useEffect(() => {
+    let active = true;
+
+    if (!orderId) return;
+
+    (async () => {
+      try {
+        const order = await orderService.getById(orderId);
+        if (active) setIsLocked(order.status !== OrderStatus.OCCUPIED);
+      } catch {
+        // deixa o backend recusar a operação
+      } finally {
+        if (active) setIsChecking(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [orderId]);
 
   const handleConfirmOrder = async () => {
+    if (isLocked) return;
+
     try {
       setIsLoading(true);
       if (orderId) {
@@ -98,6 +124,11 @@ export function OrderConfirmationScreen({ navigation, route }: Props) {
           backgroundColor="$background"
           gap="$3"
         >
+          {isLocked && (
+            <Text color="$red10" fontSize="$3">
+              Esta mesa está aguardando pagamento. Novos itens estão bloqueados.
+            </Text>
+          )}
           <XStack justifyContent="space-between">
             <Text color="$color10">{quantity} itens</Text>
             <Text fontSize="$5" fontWeight="800">
@@ -109,10 +140,10 @@ export function OrderConfirmationScreen({ navigation, route }: Props) {
             borderRadius="$5"
             backgroundColor="$green10"
             color="white"
-            disabled={isLoading}
+            disabled={isLoading || isLocked || isChecking}
             onPress={handleConfirmOrder}
           >
-            Confirmar e lançar na mesa
+            {isChecking ? "Verificando mesa..." : "Confirmar e lançar na mesa"}
           </Button>
         </YStack>
       </YStack>

@@ -3,6 +3,8 @@ import { TablesProvider } from "@/contexts/TablesContext";
 import { SettingsScreen } from "@/screens/SettingsScreen";
 import { MenuItemsScreen } from "@/screens/MenuItemsScreen";
 import { MenuItemFormScreen } from "@/screens/MenuItemFormScreen";
+import { OrderHistoryScreen } from "@/screens/OrderHistoryScreen";
+import { OrderHistoryDetailScreen } from "@/screens/OrderHistoryDetailScreen";
 import { TablesScreen } from "@/screens/TablesScreen";
 import { TablesSettingsScreen } from "@/screens/TablesSettingsScreen";
 import { TableFormScreen } from "@/screens/TableFormScreen";
@@ -25,6 +27,11 @@ export function PosNavigator() {
         <Stack.Screen name="MenuItemForm" component={MenuItemFormScreen} />
         <Stack.Screen name="UsersSettings" component={UsersSettingsScreen} />
         <Stack.Screen name="UserForm" component={UserFormScreen} />
+        <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} />
+        <Stack.Screen
+          name="OrderHistoryDetail"
+          component={OrderHistoryDetailScreen}
+        />
         <Stack.Screen name="Table" component={TableNavigator} />
       </Stack.Navigator>
     </TablesProvider>
