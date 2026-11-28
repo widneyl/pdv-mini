@@ -26,7 +26,7 @@ export function TablesScreen({ navigation }: Props) {
     1,
     Math.floor((width - padding * 2 + gap) / (minCardWidth + gap)),
   );
-  const cardWidth = (width - padding * 2 - gap * (columns - 1)) / columns;
+  const cardWidth = 117;
 
   const getTableColor = (table: RestaurantTableResponse) => {
     if (table.order) return "$green9";
