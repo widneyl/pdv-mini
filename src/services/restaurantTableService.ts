@@ -1,4 +1,7 @@
-import { RestaurantTableResponse } from "@/model/restaurantTable";
+import {
+  RestaurantTable,
+  RestaurantTableResponse,
+} from "@/model/restaurantTable";
 import { api } from "@/services/api";
 
 export class RestaurantTableService {
@@ -12,7 +15,22 @@ export class RestaurantTableService {
     return data;
   }
 
-  async createMany(quantity: number){
+  async create(number: number): Promise<RestaurantTable> {
+    const { data } = await api.post<RestaurantTable>("/restaurant-tables", {
+      number,
+    });
+    return data;
+  }
+
+  async update(id: string, input: { number: number }): Promise<RestaurantTable> {
+    const { data } = await api.put<RestaurantTable>(
+      `/restaurant-tables/${id}`,
+      input,
+    );
+    return data;
+  }
+
+  async createMany(quantity: number) {
     await api.post<RestaurantTableResponse>(
       "/restaurant-tables/bulk",
       {

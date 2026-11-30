@@ -2,9 +2,9 @@ import { BaseEntity } from "@/model/baseEntity";
 import { MenuItem } from "@/model/menuItem";
 
 export enum OrderStatus {
-  FREE = "Livre",
   OCCUPIED = "Ocupada",
   CLOSED = "Fechada",
+  FINISHED = "Encerrado",
 }
 
 export interface OrderItemSnapshot extends Pick<MenuItem, "price" | "title"> {
@@ -24,5 +24,6 @@ export interface Order extends BaseEntity {
   orderItemSnapshot: OrderItemSnapshot[];
   status: OrderStatus;
   isPaid: boolean;
+  finishedAt?: Date;
   restaurantTableRef: string;
 }
